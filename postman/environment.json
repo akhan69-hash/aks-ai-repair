@@ -1,0 +1,13 @@
+{
+  "id": "auto-shop-pipeline-env",
+  "name": "Auto Shop Pipeline - Deployed",
+  "values": [
+    {
+      "key": "base_url",
+      "value": "https://akhan69-hash--auto-shop-pipeline-api-fastapi-app.modal.run",
+      "type": "default",
+      "enabled": true
+    }
+  ],
+  "_postman_variable_scope": "environment"
+}

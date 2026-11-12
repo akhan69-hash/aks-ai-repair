@@ -1,0 +1,16 @@
+{
+  "_note": "SYNTHETIC DEMO DATA -- not real customers, not a real shop's actual queue. There is no real scheduling/bay-occupancy system behind this project; this exists so a 'current queue / wait time / next in line' feature has something real to compute over, as a foundation for what a real system would need (see README's Future Work). Every name here is invented for demo purposes only.",
+  "requests": [
+    {"id": "req-001", "customer_name": "J. Alvarez", "make": "Toyota", "model": "Camry", "year": 2018, "service_id": "oil-change-conventional", "status": "in_progress", "bay": 1, "submitted_at": "2026-09-16T08:05:00Z", "elapsed_minutes": 10},
+    {"id": "req-002", "customer_name": "M. Chen", "make": "Ford", "model": "F-150", "year": 2021, "service_id": "brake-pads-axle", "status": "in_progress", "bay": 2, "submitted_at": "2026-09-16T08:20:00Z", "elapsed_minutes": 25},
+    {"id": "req-003", "customer_name": "S. Patel", "make": "Honda", "model": "CR-V", "year": 2019, "service_id": "tire-rotation", "status": "waiting", "bay": null, "submitted_at": "2026-09-16T08:40:00Z"},
+    {"id": "req-004", "customer_name": "D. Okafor", "make": "Chevrolet", "model": "Malibu", "year": 2020, "service_id": "ac-recharge", "status": "waiting", "bay": null, "submitted_at": "2026-09-16T08:55:00Z"},
+    {"id": "req-005", "customer_name": "L. Rossi", "make": "Subaru", "model": "Outback", "year": 2017, "service_id": "check-engine-diagnostic", "status": "waiting", "bay": null, "submitted_at": "2026-09-16T09:10:00Z"},
+    {"id": "req-006", "customer_name": "A. Nguyen", "make": "Nissan", "model": "Altima", "year": 2022, "service_id": "battery-replace", "status": "waiting", "bay": null, "submitted_at": "2026-09-16T09:25:00Z"},
+    {"id": "req-007", "customer_name": "R. Kowalski", "make": "Jeep", "model": "Wrangler", "year": 2016, "service_id": "wheel-alignment-4", "status": "waiting", "bay": null, "submitted_at": "2026-09-16T09:30:00Z"},
+    {"id": "req-010", "customer_name": "T. Nguyen", "make": "Mazda", "model": "CX-5", "year": 2020, "service_id": "brake-pads-axle", "status": "ready_for_pickup", "bay": null, "submitted_at": "2026-09-16T07:40:00Z"},
+    {"id": "req-011", "customer_name": "B. Osei", "make": "Volkswagen", "model": "Jetta", "year": 2018, "service_id": "ac-recharge", "status": "ready_for_pickup", "bay": null, "submitted_at": "2026-09-16T07:55:00Z"},
+    {"id": "req-008", "customer_name": "E. Martinez", "make": "Hyundai", "model": "Elantra", "year": 2019, "service_id": "oil-change-synthetic-blend", "status": "done", "bay": null, "submitted_at": "2026-09-16T07:15:00Z"},
+    {"id": "req-009", "customer_name": "K. Johansson", "make": "Kia", "model": "Sorento", "year": 2021, "service_id": "muffler-exhaust", "status": "done", "bay": null, "submitted_at": "2026-09-16T07:00:00Z"}
+  ]
+}

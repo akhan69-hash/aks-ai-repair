@@ -1,0 +1,357 @@
+{
+  "info": {
+    "name": "Auto Shop Pipeline API",
+    "description": "Assertions against the deployed Modal API for the auto-repair-shop service-search pipeline. Set the `base_url` collection/environment variable to your deployed Modal URL (no trailing slash) before running -- never localhost.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://akhan69-hash--auto-shop-pipeline-api-fastapi-app.modal.run",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health check (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/health", "host": ["{{base_url}}"], "path": ["health"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('base_url is configured to the deployed Modal URL', function () {",
+              "    const effectiveBaseUrl = pm.variables.get('base_url');",
+              "    pm.expect(effectiveBaseUrl).to.not.include('REPLACE_WITH_YOUR_MODAL_URL');",
+              "    pm.expect(effectiveBaseUrl).to.not.include('localhost');",
+              "    pm.expect(effectiveBaseUrl).to.not.include('127.0.0.1');",
+              "});",
+              "",
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Reports artifact loaded', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.status).to.eql('ok');",
+              "    pm.expect(body.artifact_loaded).to.eql(true);",
+              "    pm.expect(body.n_documents).to.be.a('number').and.to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Pipeline info (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base_url}}/pipeline-info", "host": ["{{base_url}}"], "path": ["pipeline-info"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Describes a real fitted pipeline', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.steps).to.be.an('array').that.includes('normalize');",
+              "    pm.expect(body.steps).to.include('tfidf');",
+              "    pm.expect(body.sklearn_version).to.be.a('string').and.not.be.empty;",
+              "    pm.expect(body.built_at).to.be.a('string').and.not.be.empty;",
+              "    pm.expect(body.categories).to.be.an('array').that.is.not.empty;",
+              "    pm.expect(body.n_documents).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Search - valid query (200)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"my brakes are squeaking when I stop\",\n  \"page\": 1,\n  \"page_size\": 3\n}"
+        },
+        "url": { "raw": "{{base_url}}/search", "host": ["{{base_url}}"], "path": ["search"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Returns a page of ranked results from the fitted pipeline', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.query).to.eql('my brakes are squeaking when I stop');",
+              "    pm.expect(body.page).to.eql(1);",
+              "    pm.expect(body.page_size).to.eql(3);",
+              "    pm.expect(body.total_results).to.be.above(0);",
+              "    pm.expect(body.total_pages).to.be.above(0);",
+              "    pm.expect(body.results).to.be.an('array').with.lengthOf.at.most(3);",
+              "    pm.expect(body.results.length).to.be.above(0);",
+              "    const first = body.results[0];",
+              "    pm.expect(first).to.have.all.keys('id','name','category','description','price_low','price_high','duration_minutes','score');",
+              "    pm.expect(first.score).to.be.a('number');",
+              "});",
+              "",
+              "pm.test('Results are sorted by score descending', function () {",
+              "    const scores = pm.response.json().results.map(r => r.score);",
+              "    const sorted = [...scores].sort((a, b) => b - a);",
+              "    pm.expect(scores).to.eql(sorted);",
+              "});",
+              "",
+              "pm.test('Top match is brake-related', function () {",
+              "    const top = pm.response.json().results[0];",
+              "    pm.expect(top.category).to.eql('Brakes');",
+              "});",
+              "",
+              "pm.test('No vehicle given -> no recall fields populated', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.make).to.be.null;",
+              "    pm.expect(body.related_recalls).to.be.an('array').that.is.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Search - blank query (422)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"\"\n}"
+        },
+        "url": { "raw": "{{base_url}}/search", "host": ["{{base_url}}"], "path": ["search"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 422 (not 500)', function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "",
+              "pm.test('Validation error names the query field', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.detail).to.be.an('array');",
+              "    pm.expect(JSON.stringify(body.detail)).to.include('query');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Search - missing query field (422)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"page_size\": 5\n}"
+        },
+        "url": { "raw": "{{base_url}}/search", "host": ["{{base_url}}"], "path": ["search"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 422 (not 500)', function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "",
+              "pm.test('Validation error reports a missing field', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(JSON.stringify(body.detail)).to.include('missing');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Search - page_size out of bounds (422)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"oil change\",\n  \"page_size\": 100\n}"
+        },
+        "url": { "raw": "{{base_url}}/search", "host": ["{{base_url}}"], "path": ["search"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 422 (not 500)', function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "",
+              "pm.test('Validation error names page_size bound', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(JSON.stringify(body.detail)).to.include('page_size');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Search - unknown category (422)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"oil change\",\n  \"category\": \"Not A Real Category\"\n}"
+        },
+        "url": { "raw": "{{base_url}}/search", "host": ["{{base_url}}"], "path": ["search"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 422 (not 500)', function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "",
+              "pm.test('Validation error names category', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(JSON.stringify(body.detail)).to.include('category');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Search - partial vehicle, make only (422)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"oil change\",\n  \"make\": \"Honda\"\n}"
+        },
+        "url": { "raw": "{{base_url}}/search", "host": ["{{base_url}}"], "path": ["search"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 422 (not 500)', function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "",
+              "pm.test('Validation error explains vehicle fields must all be given together', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(JSON.stringify(body.detail)).to.include('make, model, and year');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Search with vehicle - real recall match (200)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"brake pedal feels soft and sinks to the floor\",\n  \"make\": \"Honda\",\n  \"model\": \"Civic\",\n  \"year\": 2020\n}"
+        },
+        "url": { "raw": "{{base_url}}/search", "host": ["{{base_url}}"], "path": ["search"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Real NHTSA recall data was checked and a genuinely related one surfaced', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.make).to.eql('Honda');",
+              "    pm.expect(body.recalls_error).to.be.null;",
+              "    pm.expect(body.total_recalls_checked).to.be.a('number').and.above(0);",
+              "    pm.expect(body.related_recalls).to.be.an('array').that.is.not.empty;",
+              "    const top = body.related_recalls[0];",
+              "    pm.expect(top).to.have.all.keys('campaign_number','component','summary','consequence','remedy','report_date','relevance_score');",
+              "    pm.expect(top.component.toUpperCase()).to.include('BRAKE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Search - page 2 differs from page 1 (200)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"brakes\",\n  \"page\": 2,\n  \"page_size\": 3\n}"
+        },
+        "url": { "raw": "{{base_url}}/search", "host": ["{{base_url}}"], "path": ["search"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Page 2 is real pagination, not the same page 1 results', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.page).to.eql(2);",
+              "    const ids = body.results.map(r => r.id);",
+              "    pm.expect(ids).to.not.include('brake-pads-axle');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

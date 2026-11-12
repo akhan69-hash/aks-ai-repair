@@ -1,0 +1,694 @@
+/* Real feedback: "Make it green theme like UNC Charlotte." Colors are UNC
+   Charlotte's actual published brand palette (brand.charlotte.edu):
+   Charlotte Green #005035 and Niner Gold #A49665. --accent below is a
+   brighter athletics-green variant (#2ea86f) rather than the literal
+   #005035 -- that exact shade is too close to the page's own near-black
+   background to work as a clickable/interactive color; the darker true
+   brand green is used instead for panels/backgrounds and the hover state. */
+:root {
+  --bg: #0b120e;
+  --panel: #12241a;
+  /* Real feedback: "use white borders for the ui." A soft white rather than
+     solid #fff -- reads unmistakably as a white border/hairline against the
+     dark theme without turning every panel edge into a harsh line. */
+  --border: rgba(255, 255, 255, 0.38);
+  --border-strong: rgba(255, 255, 255, 0.6);
+  --text: #e9f2ec;
+  --muted: #93ab9c;
+  --accent: #2ea86f;
+  --accent-dark: #1f8a58;
+  --gold: #c9b980;
+  --danger: #ff6b6b;
+  --warn: #ffb84d;
+  --ok: #4ade80;
+  --radius: 10px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+/* Real bug found via Playwright screenshot: .pagination's own
+   `display: flex` has the same specificity as the browser's default
+   `[hidden] { display: none }` rule, and (loading later, in this
+   stylesheet) was winning -- Previous/Next showed up before any search had
+   even run. This one !important rule is the standard, safe fix (every
+   `hidden` element in this page should genuinely disappear, full stop). */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  position: relative;
+}
+
+/* Full-page ambient background -- real feedback: "add low opacity 'car
+   repair' tyre repair background images, so it covers all the page not
+   just the top." `position: fixed` means this sits behind the content and
+   stays put (covering the full viewport) no matter how far the page
+   scrolls, rather than only decorating whatever happened to be near the
+   top. Sits behind every panel (z-index: -1); panels keep their own solid
+   backgrounds so text contrast is unaffected -- this only shows through in
+   the gaps (page margins, around the sidebar) as ambient texture. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Damaged_spare_tire_storage_in_vehicle_trunk_shows_wear_and_rust_at_mechanic_shop.jpg/1280px-Damaged_spare_tire_storage_in_vehicle_trunk_shows_wear_and_rust_at_mechanic_shop.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0.1;
+  filter: saturate(0.5);
+  pointer-events: none;
+}
+
+/* Second ambient layer, same real photo already credited on the hero
+   section (index.html) -- reused here at very low opacity and a different
+   crop so the full-page background reads as "car repair" texture too, not
+   just tire imagery, without fetching yet another asset. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: url('https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Mechanic_repairing_car_engine.jpg/1280px-Mechanic_repairing_car_engine.jpg');
+  background-size: cover;
+  background-position: right bottom;
+  background-repeat: no-repeat;
+  opacity: 0.06;
+  filter: saturate(0.5) grayscale(0.2);
+  pointer-events: none;
+}
+
+/* Real feedback: "Make the wait on the left side of the screen... like a
+   side panel." A real two-column shell -- sidebar + main content -- rather
+   than the queue living inside the main scroll. Collapses to a stacked
+   layout on narrow screens (see the media query below), since a fixed
+   left rail has nowhere to go on a phone-width viewport. */
+.app-shell {
+  display: flex;
+  align-items: flex-start;
+  min-height: 100vh;
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Real feedback: "Make the side panel lower opacity till cursor hits the
+   panel, make it smaller so i dont have to scroll through it." Narrower
+   width + tighter row spacing/type so the real demo queue (a handful of
+   entries) fits without an internal scrollbar; opacity fades to nearly
+   transparent until hovered/focused, so it reads as ambient rather than
+   competing with the actual search UI. */
+.queue-sidebar {
+  flex: 0 0 200px;
+  width: 200px;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  max-height: 100vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  padding: 10px 10px;
+  opacity: 0.45;
+  transition: opacity 0.2s ease;
+}
+
+.queue-sidebar:hover,
+.queue-sidebar:focus-within {
+  opacity: 1;
+}
+
+.queue-sidebar-header {
+  font-weight: 700;
+  font-size: 0.78rem;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.queue-sidebar-body {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.queue-row {
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.status-row-ready_for_pickup {
+  background: rgba(74, 222, 128, 0.1);
+}
+
+.queue-row:last-child { border-bottom: none; }
+
+.queue-row-name {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 0.76rem;
+}
+
+.queue-row-car {
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.queue-row-time {
+  margin-top: 2px;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.queue-row-time.status-waiting { color: var(--warn); }
+.queue-row-time.status-in_progress { color: var(--accent); }
+.queue-row-time.status-ready_for_pickup { color: var(--ok); }
+
+.queue-empty {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+@media (max-width: 860px) {
+  .app-shell {
+    flex-direction: column;
+  }
+  .queue-sidebar {
+    position: static;
+    width: 100%;
+    flex: 0 0 auto;
+    max-height: none;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    /* No hover on touch/mobile -- the low-opacity "peek" treatment only
+       makes sense on desktop where a cursor can rest over the panel. */
+    opacity: 1;
+  }
+}
+
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+}
+
+h1 {
+  font-size: 1.9rem;
+  margin: 0 0 6px;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 12px rgba(46, 168, 111, 0.35);
+}
+
+.header-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.brand-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+}
+
+/* Hero -- real feedback: "car repair stock images as background... Make it
+   look professional." Full-bleed, real CC0/public-domain photography
+   (credited in index.html's own comments) behind a dark gradient overlay
+   for legible text. */
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: 40px 16px 28px;
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 30%;
+  filter: saturate(0.85);
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(11, 18, 14, 0.75) 0%, rgba(11, 18, 14, 0.88) 60%, var(--bg) 100%),
+    linear-gradient(90deg, rgba(11, 18, 14, 0.7) 0%, rgba(11, 18, 14, 0.3) 55%, rgba(11, 18, 14, 0.7) 100%);
+}
+
+.hero-content {
+  position: relative;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.hero .subtitle {
+  color: #cfe0d5;
+}
+
+.quick-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.quick-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: rgba(18, 36, 26, 0.75);
+  border: 1px solid rgba(46, 168, 111, 0.4);
+  border-radius: var(--radius);
+  padding: 14px 8px;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  backdrop-filter: blur(2px);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.quick-tile:hover {
+  background: rgba(46, 168, 111, 0.2);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.quick-tile-icon {
+  font-size: 1.5rem;
+}
+
+@media (max-width: 560px) {
+  .quick-tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.field-icon {
+  display: inline-block;
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+
+.subtitle {
+  color: var(--muted);
+  margin: 0 0 24px;
+  line-height: 1.4;
+}
+
+.banner {
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+}
+
+.banner-error {
+  background: rgba(255, 107, 107, 0.12);
+  border: 1px solid var(--danger);
+  color: #ffb3b3;
+}
+
+.search-form {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+
+label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  display: block;
+  margin-bottom: 4px;
+}
+
+textarea, select, input[type="number"], input[type="text"] {
+  width: 100%;
+  background: #0a1712;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  resize: vertical;
+}
+
+textarea:focus, select:focus, input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.controls-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.control {
+  flex: 1;
+  min-width: 140px;
+}
+
+.control input[type="number"] {
+  width: 80px;
+}
+
+.control-narrow {
+  flex: 0 0 100px;
+  min-width: 100px;
+}
+
+/* Custom autocomplete dropdown -- real feedback: "Drop downs are
+   scrollable. Make it suggestions once the user starts typing." Replaces
+   the browser's native <datalist> popup, which can't be reliably made
+   scrollable or styled, and pops up on focus even with nothing typed. */
+.autocomplete-wrap {
+  position: relative;
+}
+
+.autocomplete-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.autocomplete-item {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.autocomplete-item:hover,
+.autocomplete-item.active {
+  background: var(--border);
+}
+
+.vehicle-fieldset {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px 14px;
+  margin: 0;
+}
+
+.vehicle-fieldset legend {
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding: 0 6px;
+}
+
+.legend-note {
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.vehicle-suggest-status {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+button {
+  background: linear-gradient(180deg, #38c082 0%, var(--accent) 55%, var(--accent-dark) 100%);
+  color: #04170e;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 20px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(46, 168, 111, 0.35);
+  transition: box-shadow 0.15s ease, transform 0.1s ease, filter 0.15s ease;
+}
+
+button:hover { filter: brightness(1.08); box-shadow: 0 4px 16px rgba(46, 168, 111, 0.5); transform: translateY(-1px); }
+button:active { transform: translateY(0); }
+button:disabled { opacity: 0.6; cursor: default; box-shadow: none; transform: none; }
+
+.status {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.results {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.result-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  transition: border-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.result-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  transform: translateY(-1px);
+}
+
+.result-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.result-name {
+  font-weight: 600;
+  font-size: 1.02rem;
+}
+
+.result-category {
+  color: var(--accent);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.result-desc {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin: 6px 0 4px;
+  line-height: 1.4;
+}
+
+.result-desc-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.desc-toggle {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 10px;
+  cursor: pointer;
+  display: block;
+}
+
+.desc-toggle:hover { color: var(--accent-dark); text-decoration: underline; }
+
+.result-meta {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.result-meta strong { color: var(--text); }
+
+.footer {
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.footer a { color: var(--accent); text-decoration: none; }
+
+/* Recall banner: three real states (see app.js's renderRecalls) get three
+   distinct treatments -- an alert genuinely needs to look different from a
+   clean bill of health, which needs to look different from "we couldn't
+   check." Never rendered at all when no vehicle was given. */
+.recall-banner {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.recall-banner-ok {
+  background: rgba(74, 222, 128, 0.1);
+  border: 1px solid var(--ok);
+  color: #bdf5cf;
+}
+
+.recall-banner-warn {
+  background: rgba(255, 184, 77, 0.1);
+  border: 1px solid var(--warn);
+  color: #ffdca6;
+}
+
+.recall-banner-alert {
+  background: rgba(255, 107, 107, 0.1);
+  border: 1px solid var(--danger);
+  color: var(--text);
+}
+
+.recall-heading {
+  font-weight: 700;
+  color: #ffb3b3;
+  margin-bottom: 10px;
+}
+
+.recall-item {
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.recall-item:last-child { margin-bottom: 0; }
+
+.recall-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.recall-campaign {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.recall-item p {
+  margin: 4px 0;
+  color: var(--muted);
+}
+
+.recall-consequence strong,
+.recall-remedy strong {
+  color: var(--text);
+}
+
+/* Pagination -- replaces the old "# of results" number input entirely
+   (real feedback: "remove choosing number of results and add pages"). */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.pagination button {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 500;
+  padding: 8px 16px;
+}
+
+.pagination button:hover:not(:disabled) { background: var(--border); }
+
+#page-indicator {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Amenities -- real feedback: "Add free wifi, refreshments, key drop off
+   with art at the bottom." */
+.amenities {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+  padding: 18px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.amenity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.amenity-icon {
+  font-size: 1.8rem;
+}
+
+/* Real feedback: "dummy phone number and location... Dummy open and close
+   time as well." Clearly placeholder/demo values, same spirit as the
+   queue's own synthetic data -- documented as such in the project's own
+   report, not claimed as a real business here. */
+.shop-info-footer {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+  line-height: 1.9;
+}

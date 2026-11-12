@@ -1,0 +1,12 @@
+# Local dev + deploy tooling. The Modal IMAGE itself pins its own versions
+# inside modal_serve.py (fastapi, scikit-learn, joblib, pydantic, httpx) --
+# these are just what you need on your own machine to build the artifact,
+# run the API locally, and deploy.
+
+fastapi==0.141.1
+uvicorn[standard]==0.46.0
+scikit-learn==1.8.0
+joblib==1.5.3
+pydantic==2.13.3
+httpx==0.28.1
+modal==1.5.5
